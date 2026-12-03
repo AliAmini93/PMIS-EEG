@@ -51,6 +51,8 @@ COMMANDS = {
     "feasibility": ("experiments.r15b_feasibility", "ST-EEGFormer, LaBraM and CBraMod feasibility screen"),
     "simulate": ("experiments.r15c0_sims", "Post hoc synthetic operating-characteristics study"),
     "summarize-simulation": ("evaluation.simulation_summary", "Extract the reported synthetic study summaries"),
+    "lee-validation": ("experiments.r40_run", "Lee2019 construct validation: known truth, matched fits, selection, gates"),
+    "lee-validation-tables": ("evaluation.r40_tables", "Table 3c, Tables S44-S51 and Figure S8 data from local outputs"),
 }
 
 

@@ -1,0 +1,234 @@
+{
+  "status": "FROZEN",
+  "protocol_id": "R40-TARGETED-CONSTRUCT-VALIDATION-v1",
+  "frozen_utc": "2026-12-02T13:52:55.893174+00:00",
+  "scope": "bounded construct validation of the identity-swap estimator: (A) synthetic known truth, a construction and software check; (B-D) matched-base re-analysis and new fits on the Lee2019 participants of the R7-C6 plan. Not a new research question, not an external replication, no generalisation claim.",
+  "chronology": {
+    "lock_1": "this protocol, code and tests were fixed on 2026-12-02 before any new outcome of the validation was computed",
+    "amendment_1": "after lock 1, while the development TS+LR diagnostics were being read and before any network development summary or confirmation outcome (see amendments)",
+    "lock_2": "after the development selection on the 18 development participants and before any confirmation fit or outcome; it recorded the selection, the weight-decay grid and the confirmation runs",
+    "public_workflow": "readers cannot re-enact the original locks; `lee-validation select` writes a local second lock from the reader's development fits with the same rule, and confirmation stages refuse to run without it"
+  },
+  "environment": {
+    "python": "3.11.15",
+    "numpy": "1.26.4",
+    "scipy": "1.16.0",
+    "sklearn": "1.6.1",
+    "torch": "2.9.1+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 5090"
+  },
+  "inputs_sha256": {
+    "lee2019_meta.npz": null,
+    "lee2019_covs_8_30.npy": null,
+    "lee2019_eegnet_4_40_128hz.npy": null
+  },
+  "inputs_note": "the historical digests are those of configs/R6_C3a_PROTOCOL.json and configs/R7_C6_PROTOCOL.json; they are checked when the reader supplies receipts",
+  "plan": {
+    "source": "experiments.pmis_r6.lee2019.build_tasks + experiments.pmis_r7.c6.build_plan (frozen, unmodified)",
+    "commitment": null,
+    "n_pairs": 1080,
+    "n_groups": 216,
+    "arms_per_group": 21,
+    "train": 240,
+    "clean_validation": 60,
+    "scored_per_group": 100
+  },
+  "split": {
+    "rule": "rank participants by SHA-256('R40|lee2019|dev-confirm|seed=<seed>|participant=<index>'); first 18 = development, other 36 = sealed confirmation",
+    "seed": 40,
+    "n_dev": 18,
+    "n_confirm": 36,
+    "assignment_commitment_sha256": null
+  },
+  "estimator": {
+    "module": "experiments/pmis_r40/estimator.py",
+    "aggregation": "experiments/pmis_r40/aggregate.py (the article's frozen class-balanced participant rule, evaluation/r6_indep_stats.py)",
+    "decision_rule": "correct iff true-class margin > 0 (p > 50); ties incorrect",
+    "endpoints": {
+      "E1": "d_prob",
+      "E2": "d_cal (arm-specific temperature); sensitivity d_cal_common, d_cal_narrow",
+      "E3": "d_std (arm-specific validation SD); sensitivity d_std_shared",
+      "E4": "ba, gain, loss, disagree",
+      "E5": "abs_prob, abs_cal, abs_std; clean_ba (quality check)"
+    },
+    "placebo": "arms C and E; every signed endpoint multiplied by the pre-drawn sign (gain and loss exchanged when the sign is negative); calibrates noise only, cannot detect bias",
+    "undefined_values": "a pair with an undefined endpoint (zero validation variance or non-finite margins) is excluded from that endpoint only and counted; a temperature at a bound is not undefined"
+  },
+  "calibration": {
+    "inverse_temperature_bounds_primary": [
+      0.001,
+      1000.0
+    ],
+    "bounds_sensitivity": [
+      0.05,
+      20.0
+    ],
+    "optimiser": "geometric bisection on the derivative of the validation negative log-likelihood",
+    "bisection_rel_tol": 1e-13,
+    "identified_if_fraction_at_bound_at_most": 0.05,
+    "fraction_computation": "count / size (amendment 1)",
+    "rescale_factors_common": [
+      0.1,
+      1.0,
+      10.0
+    ],
+    "rescale_factors_arm_asymmetric": [
+      0.1,
+      10.0
+    ]
+  },
+  "tolerances": {
+    "zero_f64_pp": 1e-08,
+    "oracle_f64_pp": 1e-08,
+    "oracle_calibrated_pp": 1e-06,
+    "zero_f32_network_pp": 0.0001,
+    "prob_mapping_f32_pp": 0.001,
+    "rescale_std_relative": 1e-09,
+    "rescale_cal_pp": 1e-06,
+    "cpu_test_only_group_noise_logit": 0.01,
+    "decisions": 0.0,
+    "tslr_gradient_sup_norm": 1e-08,
+    "tslr_max_nonconverged_fraction": 0.01
+  },
+  "cells": {
+    "standard": {
+      "TSLR": "TSLR|C=1|n=240",
+      "EEGNet": "EEGNet|wd=0|final",
+      "Shallow": "Shallow|wd=0|final"
+    },
+    "candidates_declared_order": {
+      "TSLR": [
+        "TSLR|C=0.01|n=240",
+        "TSLR|C=0.0001|n=240"
+      ],
+      "EEGNet": [
+        "EEGNet|wd=0|es",
+        "EEGNet|wd=1|final",
+        "EEGNet|wd=1|es",
+        "EEGNet|wd=10|final",
+        "EEGNet|wd=10|es",
+        "EEGNet|wd=100|final",
+        "EEGNet|wd=100|es"
+      ],
+      "Shallow": [
+        "Shallow|wd=0|es",
+        "Shallow|wd=1|final",
+        "Shallow|wd=1|es",
+        "Shallow|wd=10|final",
+        "Shallow|wd=10|es",
+        "Shallow|wd=100|final",
+        "Shallow|wd=100|es"
+      ]
+    },
+    "descriptive": [
+      "TSLR|C=100|n=240",
+      "TSLR|C=1|n=120",
+      "TSLR|C=1|n=60"
+    ],
+    "tslr": {
+      "C_standard": 1.0,
+      "C_candidates": [
+        0.01,
+        0.0001
+      ],
+      "C_descriptive": [
+        100.0
+      ],
+      "n_ladder": [
+        60,
+        120,
+        240
+      ],
+      "n_ladder_subsets": "nested class-balanced subsets of the 240 training trials, rng [4011, participant, run, class]",
+      "newton_maxiter": 100,
+      "refinement": "up to 20 safeguarded undamped Newton steps only when the frozen solve stops with a gradient sup-norm >= 1e-10; converged iff final gradient sup-norm < 1e-8"
+    },
+    "networks": {
+      "epochs": 100,
+      "batch": 64,
+      "lr": 0.001,
+      "readouts": [
+        "final",
+        "es"
+      ],
+      "weight_decay": "decoupled (AdamW) on convolution and dense weight tensors only",
+      "weight_decay_candidates": [
+        1.0,
+        10.0,
+        100.0
+      ],
+      "weight_decay_drop_order_timing_only": [
+        1.0,
+        100.0
+      ],
+      "weight_decay_grid_used": [
+        1.0,
+        10.0,
+        100.0
+      ],
+      "weight_decay_grid_note": "the timing-only reduction rule of the recorded run removed no setting; the public workflow therefore uses the full predeclared grid"
+    }
+  },
+  "low_response_gate": {
+    "margins": {
+      "calibrated_signed_d_pp": 0.25,
+      "signed_ba_points": 1.0,
+      "abs_disagreement_pct": 2.0,
+      "calibrated_abs_response_pp": 1.0,
+      "clean_ba_noninferiority_points": 3.0
+    },
+    "alpha_family": 0.05,
+    "alpha_one_sided_per_criterion": 0.016666666666666666,
+    "multiplicity": "Bonferroni over the three pipeline-level claims; intersection-union within a gate",
+    "criterion_status": [
+      "PASS",
+      "FAIL_EXCEEDS",
+      "INCONCLUSIVE",
+      "NOT_EVALUABLE"
+    ],
+    "gate": "REJECTED if any criterion FAIL_EXCEEDS; else NOT_EVALUABLE if any; ESTABLISHED if all PASS; else INCONCLUSIVE",
+    "participants": "36 sealed confirmation participants; unit of inference = participant"
+  },
+  "dev_selection_rule": {
+    "function": "experiments.pmis_r40.report.dev_select",
+    "eligible": "mean clean-BA difference from the same pipeline's standard cell >= -3.0 BA points, calibration IDENTIFIED and (TS+LR) solver converged",
+    "choice": "smallest mean absolute disagreement; ties: smaller mean calibrated absolute response, then declared order",
+    "none_eligible": "NO_ELIGIBLE_CANDIDATE",
+    "confirmation_runs": "standard cells of all pipelines, all TS+LR cells, the locked network candidate only"
+  },
+  "compute_caps": {
+    "gpu_hours": 6.0,
+    "cpu_hours": 4.0,
+    "gpu_projection_stop_hours": 5.5,
+    "note": "the original study's budget; recorded, not enforced on readers"
+  },
+  "synthetic": {
+    "seed": 40,
+    "participants": 12,
+    "folds": 2,
+    "n_base": 120,
+    "n_val": 40,
+    "pairs_per_class_and_kind": 4,
+    "p_keep": 8,
+    "p_nuisance": 4,
+    "ridge_lambda": 1.0,
+    "kappa": 2.0,
+    "gammas": [
+      0.5,
+      2.0,
+      8.0
+    ]
+  },
+  "amendments": [
+    {
+      "id": 1,
+      "date": "2026-12-02",
+      "note": "The fraction of pairs with an unidentified temperature was computed as 1 - mean(flags). In IEEE double precision this is 0.0500000000000000444 when exactly 5 % of pairs are flagged (for example 18 of 360), so a cell exactly at the written 'at most 5 %' limit failed. The computation was changed to count / size, the written rule. Found while the development TS+LR diagnostics were being read, before any network development summary and before any confirmation outcome. Analysis-only change; no fitted output is affected. Test: tests/test_r40_pipeline.py.",
+      "changed": [
+        "experiments/pmis_r40/report.py (calibration_status)"
+      ]
+    }
+  ],
+  "document": "experiments/WORKFLOWS.md, section 'Lee2019 construct validation (R40)'"
+}
